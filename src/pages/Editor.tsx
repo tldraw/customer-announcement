@@ -7,6 +7,7 @@ import { hexToRgb } from '../lib/color'
 import { getLogo, getProject, putLogo, updateProject } from '../lib/db'
 import { canExportVideo, renderThumbnail } from '../lib/export'
 import { ACCEPTED_TYPES, isAcceptedFile, logoPalettes, NEUTRAL_PALETTES, lowContrastShare, prepareLogo, type PreparedLogo } from '../lib/logo'
+import { loadSampleLogo, SAMPLE_LOGOS } from '../lib/samples'
 import {
   FORMATS,
   getFormat,
@@ -124,6 +125,19 @@ export function Editor() {
     [id],
   )
 
+  const handleSample = useCallback(
+    async (fileName: string) => {
+      const sample = SAMPLE_LOGOS.find((s) => s.fileName === fileName)
+      if (!sample) return
+      try {
+        await handleFile(await loadSampleLogo(sample))
+      } catch (e) {
+        setLogoError((e as Error).message)
+      }
+    },
+    [handleFile],
+  )
+
   if (notFound) {
     return (
       <div className="centered">
@@ -200,6 +214,23 @@ export function Editor() {
                 <strong>Upload logo</strong>
                 <span>SVG or PNG · or drop it on the preview</span>
               </button>
+            )}
+            {SAMPLE_LOGOS.length > 0 && (
+              <select
+                className="input"
+                aria-label="Use a sample logo"
+                value=""
+                onChange={(e) => handleSample(e.target.value)}
+              >
+                <option value="" disabled>
+                  Use a sample logo…
+                </option>
+                {SAMPLE_LOGOS.map((s) => (
+                  <option key={s.fileName} value={s.fileName}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
             )}
             {logoError && <p className="error small">{logoError}</p>}
             {logo?.isOpaque && (
